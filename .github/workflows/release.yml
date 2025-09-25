@@ -1,0 +1,32 @@
+name: Release zip (no composer)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch Plugin Update Checker
+        run: |
+          mkdir -p fraktberakning-woo/vendor/yahnis-elsts
+          git clone --depth 1 https://github.com/YahnisElsts/plugin-update-checker fraktberakning-woo/vendor/yahnis-elsts/plugin-update-checker
+
+      - name: Build plugin zip
+        run: |
+          mkdir -p dist
+          zip -r dist/fraktberakning-woo.zip fraktberakning-woo -x "*/.*" -x "*/node_modules/*" -x "*/tests/*"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/fraktberakning-woo.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
