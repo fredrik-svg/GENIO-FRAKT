@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Fraktberäkning Woo (Genio Frakt)
  * Description: Eget WooCommerce-fraktsätt med fraktklasser (första/följande vara), dominerande klass vid kombinationsorder, maxtak, priser inkl. moms och automatisk klassning via produktkategorier. Auto-uppdatering via GitHub.
- * Version: 2.0.1
+ * Version: 2.0.2
  * Author: Genio Reklambyrå
  * License: GPL2
  * Update URI: https://github.com/fredrik-svg/GENIO-FRAKT/
@@ -15,7 +15,7 @@
 
 defined('ABSPATH') || exit;
 
-define('GENIO_FRAKT_VERSION', '2.0.1');
+define('GENIO_FRAKT_VERSION', '2.0.2');
 define('GENIO_FRAKT_FILE', __FILE__);
 define('GENIO_FRAKT_DIR', __DIR__);
 

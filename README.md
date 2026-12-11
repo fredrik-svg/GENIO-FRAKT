@@ -43,6 +43,7 @@ Klassen måste vara aktiv under WooCommerce → Genio Frakt.
 
 ## Ändringar
 
+- **2.0.2** – Varning på sidan Genio Frakt (och i WooCommerce-loggen `genio-frakt`) när ingen momssats har kryssrutan "Frakt", vilket gör att frakten får 0 % moms.
 - **2.0.1** – Tar bort varningen `Undefined array key "line_total"` när ett annat tillägg begär frakt direkt efter "köp" i produktlistan. Nytt filter `genio_frakt_cart_item_class`.
 - **2.0.0** – Eget fraktsätt, kategorimatchning, priser inkl. moms.
 

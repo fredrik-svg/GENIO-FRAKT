@@ -172,6 +172,42 @@ class Genio_Frakt_Admin {
                 esc_html__('Gå till fraktzoner', 'fraktberakning-woo')
             );
         }
+
+        self::shipping_tax_notice();
+    }
+
+    /**
+     * Varnar när ingen momssats för butikens land har kryssrutan "Frakt". WooCommerce tar bara
+     * med sådana satser för frakt, så utan den blir momsen på frakten 0 %.
+     */
+    private static function shipping_tax_notice() {
+        if (!wc_tax_enabled()) {
+            return;
+        }
+        $tax_class = get_option('woocommerce_shipping_tax_class', 'inherit');
+        if ($tax_class === 'inherit') {
+            $tax_class = ''; // Standard – den klass varorna normalt har.
+        }
+        $rates = WC_Tax::find_shipping_rates([
+            'country'   => WC()->countries->get_base_country(),
+            'state'     => WC()->countries->get_base_state(),
+            'postcode'  => WC()->countries->get_base_postcode(),
+            'city'      => WC()->countries->get_base_city(),
+            'tax_class' => $tax_class,
+        ]);
+        if (!empty($rates)) {
+            return;
+        }
+        printf(
+            '<div class="notice notice-error"><p>%s <a href="%s">%s</a></p></div>',
+            esc_html(sprintf(
+                /* translators: %s: landskod, t.ex. NO */
+                __('Frakten får 0 %% moms: ingen momssats för %s har kryssrutan "Frakt" ikryssad. Kryssa i "Frakt" på standardsatsen (t.ex. 25 %%).', 'fraktberakning-woo'),
+                WC()->countries->get_base_country()
+            )),
+            esc_url(admin_url('admin.php?page=wc-settings&tab=tax&section=' . ($tax_class === '' ? 'standard' : sanitize_title($tax_class)))),
+            esc_html__('Gå till momssatser', 'fraktberakning-woo')
+        );
     }
 
     private static function form_open($action, $tab) {

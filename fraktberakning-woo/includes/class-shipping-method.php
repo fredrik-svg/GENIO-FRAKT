@@ -114,7 +114,12 @@ class Genio_Frakt_Shipping_Method extends WC_Shipping_Method {
 
         if (!empty($settings['prices_incl_tax']) && $tax_applies && $gross > 0) {
             // Inställda priser är inkl. moms. WooCommerce lagrar frakt exkl. moms, så dela upp.
-            $taxes = WC_Tax::calc_inclusive_tax($gross, WC_Tax::get_shipping_tax_rates());
+            $tax_rates = WC_Tax::get_shipping_tax_rates();
+            if (empty($tax_rates) && function_exists('wc_get_logger')) {
+                // Vanligaste orsaken: momssatsen saknar kryssrutan "Frakt" i WooCommerce.
+                wc_get_logger()->warning('Ingen momssats med "Frakt" hittades för kundens adress – frakten får 0 % moms.', ['source' => 'genio-frakt']);
+            }
+            $taxes = WC_Tax::calc_inclusive_tax($gross, $tax_rates);
             $rate['cost'] = $gross - array_sum($taxes);
             // Momsbefriad kund betalar nettobeloppet, precis som för produktpriser inkl. moms.
             $rate['taxes'] = $this->is_taxable() ? $taxes : false;
