@@ -5,6 +5,9 @@ on:
     tags:
       - 'v*.*.*'
 
+permissions:
+  contents: write   # krävs för att skapa release och ladda upp zip
+
 env:
   # Låst version – v5 saknar Puc_v4_Factory, så osynkade uppgraderingar kan krascha pluginet.
   PUC_VERSION: v5.7
