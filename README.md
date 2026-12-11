@@ -53,10 +53,11 @@ Klassen måste vara aktiv under WooCommerce → Genio Frakt.
 3. Lägg till *Hämta själv* (Local pickup) i samma zon om kunden ska kunna hämta.
 4. **WooCommerce → Genio Frakt**: kontrollera priser, mappa kategorier och kör omklassning.
 
-## Release
+## Ny version
 
-1. Höj `Version:` i pluginhuvudet och `GENIO_FRAKT_VERSION` (workflowet stoppar om de inte matchar taggen).
-2. `git tag v2.0.0 && git push --tags`. Actions kör tester, hämtar Plugin Update Checker (låst version) och lägger zip på Releases.
-3. WordPress hämtar uppdateringar från Release-zippen.
+1. Höj `Version:` i pluginhuvudet och `GENIO_FRAKT_VERSION` i `fraktberakning-woo/fraktberakning-woo.php` i en pull request. CI kör tester och kontrollerar att versionsnumren matchar.
+2. När den mergas till `main` kör GitHub Action **Release** testerna, hämtar Plugin Update Checker (låst version), bygger `fraktberakning-woo.zip` och skapar releasen `v<version>` automatiskt. Samma version släpps aldrig två gånger.
+3. Den kan också startas för hand under Actions > Release > Run workflow.
+4. WordPress visar uppdateringen under Tillägg.
 
 Tester: `php tests/test-calculator.php`
