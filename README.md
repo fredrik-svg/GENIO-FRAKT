@@ -1,14 +1,44 @@
-# Fraktberäkning Woo (GENIO-FRAKT) — utan Composer
+# Fraktberäkning Woo (GENIO-FRAKT) 2.0
 
-Detta repo kräver **inte** Composer. GitHub Actions hämtar Plugin Update Checker (PUC) via `git clone` och lägger det i pluginmappen innan zip byggs.
+Eget WooCommerce-fraktsätt, **Genio Frakt**, som räknar frakt per fraktklass.
 
-Repo: https://github.com/fredrik-svg/GENIO-FRAKT/
+## Beräkning (kombinationsorder)
 
-## Flöde
-1. Pusha till `main`.
-2. Tagga en release, t.ex. `v1.3.2` – Actions hämtar PUC, bygger zip och lägger på Releases.
-3. Ladda upp zip i WordPress. Framtida releaser dyker upp som uppdateringar i WP-admin.
+- Varje klass har ett **startpris** (första vara) och ett **styckpris** (följande vara).
+- Vid blandade klasser debiteras **den dyraste klassens startpris en gång**. Alla övriga varor kostar **sitt eget styckpris**.
+- Klasser markerade **Skickas separat** (t.ex. långgods/pall) får alltid eget startpris.
+- Totalen kapas vid **Max fraktkostnad** (0 = inget tak).
+- Priserna anges **inkl. moms**. Momsen räknas ut baklänges med WooCommerce fraktmomssats.
 
-## Versionering
-- Höj `Version:` i pluginhuvudet och `FRAKTBERAKNING_WOO_VERSION`.
-- Tagga: `git tag v1.3.2 && git push --tags`.
+Exempel med standardpriserna (FK1 79/19, FK2 129/29, FK3 179/39, FK4 249/0, tak 249):
+
+| Kundvagn | Frakt |
+|---|---|
+| 1×FK2 + 1×FK1 | 129 + 19 = 148 |
+| 1×FK3 + 2×FK1 | 179 + 19 + 19 = 217 |
+| FK4 + valfritt | 249 (tak) |
+
+## Fraktklass per produkt
+
+1. **Lås fraktklass** (kryssruta under Frakt på produkten): rörs aldrig automatiskt.
+2. **Kategorimatchning** (WooCommerce → Genio Frakt → Kategorimatchning): underkategorier ärver från närmaste mappade förälder. Har produkten flera kategorier vinner den dyraste klassen.
+3. Ingen matchning: befintlig klass lämnas orörd.
+4. I kassan: saknar varan giltig klass används **reservklassen** (standard: dyraste aktiva klassen). En vara blir aldrig fraktfri av misstag.
+
+Klassen sätts när en produkt sparas, när dess kategorier ändras (även via synk) och i bakgrunden (Action Scheduler) när mappningen sparas.
+Fliken **Rapport** listar produkter som saknar aktiv klass.
+
+## Installation / uppgradering från 1.x
+
+1. Installera/uppdatera pluginet. Priserna från 1.x migreras automatiskt.
+2. **WooCommerce → Inställningar → Frakt → [zon]**: lägg till fraktsättet *Genio Frakt* och ta bort eller avaktivera det gamla fraktsättet (t.ex. Fast pris) som 1.x skrev över.
+3. Lägg till *Hämta själv* (Local pickup) i samma zon om kunden ska kunna hämta.
+4. **WooCommerce → Genio Frakt**: kontrollera priser, mappa kategorier och kör omklassning.
+
+## Release
+
+1. Höj `Version:` i pluginhuvudet och `GENIO_FRAKT_VERSION` (workflowet stoppar om de inte matchar taggen).
+2. `git tag v2.0.0 && git push --tags`. Actions kör tester, hämtar Plugin Update Checker (låst version) och lägger zip på Releases.
+3. WordPress hämtar uppdateringar från Release-zippen.
+
+Tester: `php tests/test-calculator.php`

@@ -5,6 +5,10 @@ on:
     tags:
       - 'v*.*.*'
 
+env:
+  # Låst version – v5 saknar Puc_v4_Factory, så osynkade uppgraderingar kan krascha pluginet.
+  PUC_VERSION: v5.7
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,10 +18,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Lint and test
+        run: |
+          find fraktberakning-woo -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/test-calculator.php
+
+      - name: Check version matches tag
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          grep -q "Version: ${TAG}$" fraktberakning-woo/fraktberakning-woo.php || { echo "Version i pluginhuvudet matchar inte taggen ${TAG}"; exit 1; }
+          grep -q "'GENIO_FRAKT_VERSION', '${TAG}'" fraktberakning-woo/fraktberakning-woo.php || { echo "GENIO_FRAKT_VERSION matchar inte taggen ${TAG}"; exit 1; }
+
       - name: Fetch Plugin Update Checker
         run: |
           mkdir -p fraktberakning-woo/vendor/yahnis-elsts
-          git clone --depth 1 https://github.com/YahnisElsts/plugin-update-checker fraktberakning-woo/vendor/yahnis-elsts/plugin-update-checker
+          git clone --depth 1 --branch "${PUC_VERSION}" https://github.com/YahnisElsts/plugin-update-checker fraktberakning-woo/vendor/yahnis-elsts/plugin-update-checker
+          rm -rf fraktberakning-woo/vendor/yahnis-elsts/plugin-update-checker/.git
 
       - name: Build plugin zip
         run: |
