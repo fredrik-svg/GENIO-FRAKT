@@ -1,56 +1,90 @@
-name: Release zip (no composer)
+name: Release
 
+# En release skapas automatiskt när main får ett nytt "Version:" i pluginhuvudet
+# (t.ex. när en pull request som höjer versionen mergas). Den kan också startas för
+# hand under Actions > Release > Run workflow, eller genom att pusha en tagg som v2.0.2.
+#
+# Jobbet kör tester, bygger fraktberakning-woo.zip med Plugin Update Checker och
+# lägger den på releasen v<version>. WordPress hämtar den via Plugin Update Checker.
+# Samma version släpps aldrig två gånger.
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
-  contents: write   # krävs för att skapa release och ladda upp zip
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   # Låst version – v5 saknar Puc_v4_Factory, så osynkade uppgraderingar kan krascha pluginet.
   PUC_VERSION: v5.7
+  PLUGIN_FILE: fraktberakning-woo/fraktberakning-woo.php
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
 
-      - name: Setup PHP
+      - name: Read version
+        id: version
+        run: |
+          version=$(grep -m1 -E '^\s*\*\s*Version:' "$PLUGIN_FILE" | awk '{print $NF}')
+          constant=$(grep -oP "GENIO_FRAKT_VERSION', '\K[^']+" "$PLUGIN_FILE")
+          if [ "$version" != "$constant" ]; then
+            echo "Version: ($version) och GENIO_FRAKT_VERSION ($constant) skiljer sig åt"; exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
+            echo "Taggen ${GITHUB_REF_NAME} matchar inte pluginversionen $version"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Skip if this version is already released
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "Release ${{ steps.version.outputs.tag }} finns redan, inget att göra."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.exists.outputs.skip == 'false'
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
 
       - name: Lint and test
+        if: steps.exists.outputs.skip == 'false'
         run: |
           find fraktberakning-woo -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/test-calculator.php
 
-      - name: Check version matches tag
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          grep -q "Version: ${TAG}$" fraktberakning-woo/fraktberakning-woo.php || { echo "Version i pluginhuvudet matchar inte taggen ${TAG}"; exit 1; }
-          grep -q "'GENIO_FRAKT_VERSION', '${TAG}'" fraktberakning-woo/fraktberakning-woo.php || { echo "GENIO_FRAKT_VERSION matchar inte taggen ${TAG}"; exit 1; }
-
       - name: Fetch Plugin Update Checker
+        if: steps.exists.outputs.skip == 'false'
         run: |
           mkdir -p fraktberakning-woo/vendor/yahnis-elsts
           git clone --depth 1 --branch "${PUC_VERSION}" https://github.com/YahnisElsts/plugin-update-checker fraktberakning-woo/vendor/yahnis-elsts/plugin-update-checker
           rm -rf fraktberakning-woo/vendor/yahnis-elsts/plugin-update-checker/.git
 
-      - name: Build plugin zip
+      - name: Build zip
+        if: steps.exists.outputs.skip == 'false'
         run: |
           mkdir -p dist
-          zip -r dist/fraktberakning-woo.zip fraktberakning-woo -x "*/.*" -x "*/node_modules/*" -x "*/tests/*"
+          zip -qr dist/fraktberakning-woo.zip fraktberakning-woo -x "*/.*"
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/fraktberakning-woo.zip
+      - name: Create release
+        if: steps.exists.outputs.skip == 'false'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" dist/fraktberakning-woo.zip \
+            --target "${GITHUB_SHA}" --title "${{ steps.version.outputs.tag }}" --generate-notes

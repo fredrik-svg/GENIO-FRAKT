@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Lint PHP
+        run: find fraktberakning-woo tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Test
+        run: php tests/test-calculator.php
+      - name: Version numbers match
+        run: |
+          f=fraktberakning-woo/fraktberakning-woo.php
+          version=$(grep -m1 -E '^\s*\*\s*Version:' "$f" | awk '{print $NF}')
+          constant=$(grep -oP "GENIO_FRAKT_VERSION', '\K[^']+" "$f")
+          [ "$version" = "$constant" ] || { echo "Version: ($version) och GENIO_FRAKT_VERSION ($constant) skiljer sig åt"; exit 1; }
