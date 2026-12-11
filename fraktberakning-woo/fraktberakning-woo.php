@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Fraktberäkning Woo (Genio Frakt)
  * Description: Eget WooCommerce-fraktsätt med fraktklasser (första/följande vara), dominerande klass vid kombinationsorder, maxtak, priser inkl. moms och automatisk klassning via produktkategorier. Auto-uppdatering via GitHub.
- * Version: 2.0.0
+ * Version: 2.0.1
  * Author: Genio Reklambyrå
  * License: GPL2
  * Update URI: https://github.com/fredrik-svg/GENIO-FRAKT/
@@ -15,7 +15,7 @@
 
 defined('ABSPATH') || exit;
 
-define('GENIO_FRAKT_VERSION', '2.0.0');
+define('GENIO_FRAKT_VERSION', '2.0.1');
 define('GENIO_FRAKT_FILE', __FILE__);
 define('GENIO_FRAKT_DIR', __DIR__);
 
@@ -59,6 +59,22 @@ add_action('plugins_loaded', function () {
 
     add_action('init', ['Genio_Frakt_Settings', 'maybe_migrate'], 20);
     Genio_Frakt_Classifier::init();
+
+    // En ny rad i varukorgen saknar radtotaler tills WooCommerce räknat om korgen. Begär ett annat
+    // tillägg frakt innan dess (t.ex. vid "köp" i produktlistan) ger WooCommerce varningen
+    // 'Undefined array key "line_total"'. Startvärden tas bort när totalerna räknas.
+    add_filter('woocommerce_add_cart_item', function ($cart_item) {
+        if (!is_array($cart_item)) {
+            return $cart_item;
+        }
+        return $cart_item + [
+            'line_tax_data'     => ['subtotal' => [], 'total' => []],
+            'line_subtotal'     => 0,
+            'line_subtotal_tax' => 0,
+            'line_total'        => 0,
+            'line_tax'          => 0,
+        ];
+    }, 1);
 
     add_action('woocommerce_shipping_init', function () {
         require_once GENIO_FRAKT_DIR . '/includes/class-shipping-method.php';

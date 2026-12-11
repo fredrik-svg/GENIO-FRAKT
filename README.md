@@ -28,6 +28,24 @@ Exempel med standardpriserna (FK1 79/19, FK2 129/29, FK3 179/39, FK4 249/0, tak 
 Klassen sätts när en produkt sparas, när dess kategorier ändras (även via synk) och i bakgrunden (Action Scheduler) när mappningen sparas.
 Fliken **Rapport** listar produkter som saknar aktiv klass.
 
+## För utvecklare
+
+Filtret `genio_frakt_cart_item_class` väljer fraktklass per varukorgsrad, t.ex. en egen klass för prenumerationer:
+
+```php
+add_filter('genio_frakt_cart_item_class', function ($slug, $cart_item, $package) {
+    // $package['recurring_cart_key'] finns när WooCommerce Subscriptions räknar återkommande frakt.
+    return $slug;
+}, 10, 3);
+```
+
+Klassen måste vara aktiv under WooCommerce → Genio Frakt.
+
+## Ändringar
+
+- **2.0.1** – Tar bort varningen `Undefined array key "line_total"` när ett annat tillägg begär frakt direkt efter "köp" i produktlistan. Nytt filter `genio_frakt_cart_item_class`.
+- **2.0.0** – Eget fraktsätt, kategorimatchning, priser inkl. moms.
+
 ## Installation / uppgradering från 1.x
 
 1. Installera/uppdatera pluginet. Priserna från 1.x migreras automatiskt.

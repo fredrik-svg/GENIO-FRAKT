@@ -66,6 +66,17 @@ class Genio_Frakt_Shipping_Method extends WC_Shipping_Method {
                 $slug      = (string) Genio_Frakt_Classifier::resolve_from_categories($parent_id);
             }
 
+            /**
+             * Låter andra tillägg välja klass för en rad, t.ex. en egen fraktklass för
+             * prenumerationer. $package['recurring_cart_key'] finns när WooCommerce
+             * Subscriptions räknar frakt för de återkommande ordrarna.
+             *
+             * @param string $slug    Klass enligt produkt/kategori ('' om ingen).
+             * @param array  $item    Varukorgsraden.
+             * @param array  $package Fraktpaketet.
+             */
+            $slug = (string) apply_filters('genio_frakt_cart_item_class', $slug, $item, $package);
+
             // 3. Fortfarande ingen: reservklass – en vara blir aldrig fraktfri av misstag.
             if (!isset($classes[$slug])) {
                 if ($fallback === null) {
